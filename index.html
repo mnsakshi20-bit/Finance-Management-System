@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Finance System - Financial Reports & Analysis</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary-color: #3b82f6;
+            --success-color: #10b981;
+            --danger-color: #ef4444;
+            --warning-color: #f59e0b;
+            --text-color: #111827;
+            --bg-color: #f9fafb;
+            --card-bg: #ffffff;
+            --border-color: #e5e7eb;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .page-header {
+            margin-bottom: 2rem;
+        }
+
+        .page-header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .page-header p {
+            color: #6b7280;
+            font-size: 1.1rem;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            margin-bottom: 1.5rem;
+        }
+
+        .card-header {
+            background: linear-gradient(135deg, var(--primary-color) 0%, #2563eb 100%);
+            color: white;
+            padding: 1.5rem;
+        }
+
+        .card-header h3 {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 1.3rem;
+        }
+
+        .card-body {
+            padding: 1.5rem;
+        }
+
+        .report-summary {
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+        }
+
+        .report-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .stat-item {
+            background: var(--bg-color);
+            padding: 1.5rem;
+            border-radius: 8px;
+            border-left: 4px solid var(--primary-color);
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-value.income {
+            color: var(--success-color);
+        }
+
+        .stat-value.expense {
+            color: var(--danger-color);
+        }
+
+        .stat-value.positive {
+            color: var(--success-color);
+        }
+
+        .stat-value.negative {
+            color: var(--danger-color);
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            color: #6b7280;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .suggestions {
+            background: #fffbeb;
+            border-left: 4px solid var(--warning-color);
+            padding: 1.5rem;
+            border-radius: 8px;
+        }
+
+        .suggestions h4 {
+            color: var(--warning-color);
+            margin-bottom: 1rem;
+        }
+
+        .suggestions ul {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        .suggestions li {
+            padding: 0.5rem 0;
+            color: #111827;
+        }
+
+        .suggestions li:before {
+            content: "✓ ";
+            color: var(--success-color);
+            font-weight: bold;
+            margin-right: 0.5rem;
+        }
+
+        .grid {
+            display: grid;
+            gap: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .grid-2 {
+            grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+        }
+
+        .grid-3 {
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        }
+
+        .chart-container {
+            position: relative;
+            height: 400px;
+            width: 100%;
+        }
+
+        .table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .table thead {
+            background-color: var(--bg-color);
+            border-bottom: 2px solid var(--border-color);
+        }
+
+        .table th {
+            padding: 1rem;
+            text-align: left;
+            font-weight: 600;
+            color: #6b7280;
+            text-transform: uppercase;
+            font-size: 0.85rem;
+            letter-spacing: 0.05em;
+        }
+
+        .table td {
+            padding: 1rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .table tbody tr:hover {
+            background-color: var(--bg-color);
+        }
+
+        .type-badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-transform: capitalize;
+        }
+
+        .type-badge.income {
+            background-color: rgba(16, 185, 129, 0.1);
+            color: var(--success-color);
+        }
+
+        .type-badge.expense {
+            background-color: rgba(239, 68, 68, 0.1);
+            color: var(--danger-color);
+        }
+
+        .amount {
+            font-weight: 600;
+        }
+
+        .amount.income {
+            color: var(--success-color);
+        }
+
+        .amount.expense {
+            color: var(--danger-color);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 3rem 1.5rem;
+            color: #9ca3af;
+        }
+
+        .empty-state i {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            display: block;
+            opacity: 0.5;
+        }
+
+        .mb-4 {
+            margin-bottom: 1.5rem;
+        }
+
+        .mt-3 {
+            margin-top: 1rem;
+        }
+
+        .text-secondary {
+            color: #6b7280;
+        }
+
+        /* Top navigation */
+        .top-nav {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.5rem 1rem;
+            gap: 1rem;
+        }
+
+        .top-nav .nav-left {
+            display: flex;
+            gap: 0.5rem;
+            align-items: center;
+        }
+
+        .top-nav .nav-right {
+            display: flex;
+            gap: 0.75rem;
+            align-items: center;
+        }
+
+        .nav-btn {
+            background: transparent;
+            border: none;
+            padding: 0.5rem 0.9rem;
+            border-radius: 6px;
+            font-weight: 600;
+            color: var(--text-color);
+            cursor: pointer;
+        }
+
+        .nav-btn:hover { background: rgba(0,0,0,0.03); }
+
+        .nav-user { font-weight: 700; color: #374151; }
+
+        .btn { cursor: pointer; border: none; padding: 0.5rem 0.9rem; border-radius: 6px; background: #edf2ff; }
+        .btn.primary { background: var(--primary-color); color: white; }
+
+        /* Login overlay styles */
+        .login-overlay {
+            position: fixed;
+            inset: 0;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            background: rgba(2,6,23,0.45);
+            z-index: 60;
+            padding: 20px;
+        }
+
+        .login-card {
+            width: 420px;
+            max-width: 100%;
+            background: linear-gradient(180deg, #ffffff 0%, #fbfdff 100%);
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 10px 30px rgba(2,6,23,0.2);
+            animation: popIn 260ms ease;
+        }
+
+        @keyframes popIn { from { transform: translateY(8px) scale(.98); opacity: 0 } to { transform: translateY(0) scale(1); opacity: 1 } }
+
+        .login-card h2 { font-size: 1.5rem; margin-bottom: 6px; }
+        .login-card .muted { color: #6b7280; font-size: 0.9rem; margin-bottom: 12px; display:block }
+        .login-card label { display:block; margin-top:10px; font-size:0.85rem; color:#374151 }
+        .login-card input { width:100%; padding:10px 12px; border-radius:8px; border:1px solid var(--border-color); margin-top:6px }
+        .login-actions { display:flex; gap:8px; margin-top:14px; justify-content:space-between }
+
+        .auth-tabs { display:flex; gap:6px; margin-bottom:12px }
+        .auth-tab { flex:1; padding:8px 10px; border-radius:8px; text-align:center; cursor:pointer; background:#f3f4f6; font-weight:700 }
+        .auth-tab.active { background: linear-gradient(90deg,var(--primary-color), #2563eb); color:white }
+
+        /* Settings form layout */
+        .settings-form { display:block; }
+        .settings-grid { display:flex; gap:12px; align-items:center; }
+        .settings-grid label { min-width:70px; }
+        .settings-grid input { flex:1; padding:8px 10px; border-radius:8px; border:1px solid var(--border-color) }
+        @media (max-width:600px) {
+            .settings-grid { flex-direction:column; align-items:stretch }
+        }
+
+        /* Toast notifications */
+        .toast-container { position: fixed; right: 16px; bottom: 16px; display:flex; flex-direction:column; gap:8px; z-index:90 }
+        .toast { background: #111827; color: white; padding:10px 14px; border-radius:8px; box-shadow:0 6px 18px rgba(2,6,23,.2); opacity:0; transform:translateY(8px); transition:all .28s ease }
+        .toast.show { opacity:1; transform:translateY(0) }
+        .toast.success { background: linear-gradient(90deg,#10b981,#059669) }
+        .toast.warn { background: linear-gradient(90deg,#f59e0b,#d97706) }
+        .toast.error { background: linear-gradient(90deg,#ef4444,#dc2626) }
+
+        /* Confirm modal */
+        .confirm-modal { position: fixed; inset:0; display:none; align-items:center; justify-content:center; background: rgba(2,6,23,0.45); z-index:100 }
+        .confirm-card { background:white; padding:18px; border-radius:10px; width:360px; max-width:94%; box-shadow:0 12px 34px rgba(2,6,23,.22) }
+        .confirm-actions { display:flex; gap:10px; justify-content:flex-end; margin-top:12px }
+
+
+        @media (max-width: 768px) {
+            .grid-2 {
+                grid-template-columns: 1fr;
+            }
+
+            .page-header h1 {
+                font-size: 1.8rem;
+            }
+
+            .chart-container {
+                height: 300px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div id="app"></div>
+    </div>
+
+    <!-- Login overlay -->
+    <div id="loginOverlay" class="login-overlay" aria-hidden="true">
+        <div class="login-card">
+            <div class="auth-tabs">
+                <div id="tabSignIn" class="auth-tab active" data-mode="signin">Sign In</div>
+                <div id="tabRegister" class="auth-tab" data-mode="register">Register</div>
+            </div>
+            <h2 id="authTitle">Welcome Back</h2>
+            <p class="muted" id="authSubtitle">Sign in to access your dashboard</p>
+            <form id="loginForm">
+                <div id="nameField" style="display:none">
+                    <label for="name">Full Name</label>
+                    <input id="name" type="text" placeholder="Your name">
+                </div>
+
+                <label for="email">Email</label>
+                <input id="email" type="email" required placeholder="you@example.com">
+
+                <label for="password">Password</label>
+                <input id="password" type="password" required placeholder="Password">
+
+                <div class="login-actions">
+                    <button id="loginBtn" type="submit" class="btn primary">Sign in</button>
+                    <button id="guestBtn" type="button" class="btn">Continue as Guest</button>
+                </div>
+            </form>
+            <small class="muted">No server required — credentials are stored locally for this demo.</small>
+        </div>
+    </div>
+
+    <script type="module">
+        import { ReportsManager } from './finance system.js';
+        import { StorageManager } from './utils/storage.js';
+        import { UIManager } from './utils/ui.js';
+
+        // Minimal App orchestrator (preserve existing storage logic)
+        class App {
+            constructor() {
+                this.currentUser = null;
+            }
+
+            getCurrentUser() {
+                return this.currentUser;
+            }
+
+            async login(email, password) {
+                // Try to load user from storage; create if missing
+                let user = StorageManager.getUser(email);
+                        if (!user) {
+                            user = { email, name: email.split('@')[0], currency: 'INR', password };
+                    StorageManager.saveUser(user);
+                }
+                // For local demo, accept any password if user exists or was created
+                this.currentUser = user;
+
+                // Ensure sample transactions exist for this user (only if none)
+                const txKey = `transactions_${email}`;
+                if (!localStorage.getItem(txKey)) {
+                    this.initializeSampleData(email);
+                }
+
+                return user;
+            }
+
+            logout() {
+                this.currentUser = null;
+            }
+
+            initializeSampleData(email) {
+                const now = new Date();
+                const y = now.getFullYear();
+                const m = String(now.getMonth() + 1).padStart(2, '0');
+                const days = [20, 18, 15, 12, 5, 3];
+                const sampleTransactions = [
+                    { date: `${y}-${m}-${String(days[0]).padStart(2,'0')}`, type: 'income', amount: 50000, source: 'Salary' },
+                    { date: `${y}-${m}-${String(days[1]).padStart(2,'0')}`, type: 'expense', amount: 12000, category: 'Rent' },
+                    { date: `${y}-${m}-${String(days[2]).padStart(2,'0')}`, type: 'expense', amount: 3000, category: 'Food' },
+                    { date: `${y}-${m}-${String(days[3]).padStart(2,'0')}`, type: 'income', amount: 5000, source: 'Freelance' },
+                    { date: `${y}-${m}-${String(days[4]).padStart(2,'0')}`, type: 'income', amount: 10000, source: 'Bonus' },
+                    { date: `${y}-${m}-${String(days[5]).padStart(2,'0')}`, type: 'expense', amount: 4000, category: 'Food' }
+                ];
+                localStorage.setItem(`transactions_${email}`, JSON.stringify(sampleTransactions));
+            }
+        }
+
+        // UI helpers for navigation and pages
+        function createNav() {
+            return `
+                <nav class="top-nav card">
+                    <div class="nav-left">
+                        <button class="nav-btn" data-page="dashboard"><i class="fas fa-chart-bar"></i> Dashboard</button>
+                        <button class="nav-btn" data-page="transactions"><i class="fas fa-history"></i> Transactions</button>
+                        <button class="nav-btn" data-page="settings"><i class="fas fa-cog"></i> Settings</button>
+                    </div>
+                    <div class="nav-right">
+                        <span id="navUser" class="nav-user"></span>
+                        <button id="logoutBtn" class="btn">Logout</button>
+                    </div>
+                </nav>
+            `;
+        }
+
+        async function renderPage(app, reportsManager, page = 'dashboard') {
+            const container = document.getElementById('app');
+            if (!app.getCurrentUser()) {
+                container.innerHTML = '';
+                return;
+            }
+
+            if (page === 'dashboard') {
+                const html = await reportsManager.render();
+                container.innerHTML = createNav() + html;
+                reportsManager.init();
+                document.getElementById('navUser').textContent = app.getCurrentUser().name;
+                try { computeAndUpdateStats(); } catch (e) { }
+            } else if (page === 'transactions') {
+                const user = app.getCurrentUser();
+                const transactions = StorageManager.getTransactions(user.email);
+
+                // Build add/edit form + table
+                const headers = ['Date','Type','Category','Description','Amount','Actions'];
+                const rows = transactions.map((t, idx) => [
+                    new Date(t.date).toLocaleDateString(),
+                    `<span class="type-badge ${t.type}">${t.type}</span>`,
+                    t.category || t.source || 'Uncategorized',
+                    t.description || (t.category && t.type === 'expense' ? '' : 'N/A') || 'N/A',
+                    `<span class="amount ${t.type}">${t.type==='income'?'+':'-'}${UIManager.formatCurrency(t.amount, user.currency)}</span>`,
+                    `<button class="edit-btn btn" data-idx="${idx}">Edit</button> <button class="del-btn btn" data-idx="${idx}">Delete</button>`
+                ]);
+
+                const content = `
+                    <div style="margin-bottom:12px">
+                        <form id="addForm" class="card-body" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+                            <input id="txDate" type="date" required style="padding:8px;border-radius:6px;border:1px solid var(--border-color)">
+                            <select id="txType" style="padding:8px;border-radius:6px;border:1px solid var(--border-color)">
+                                <option value="income">Income</option>
+                                <option value="expense">Expense</option>
+                            </select>
+                            <input id="txCategory" placeholder="Category" style="padding:8px;border-radius:6px;border:1px solid var(--border-color);width:180px">
+                            <input id="txDesc" placeholder="Description" style="padding:8px;border-radius:6px;border:1px solid var(--border-color);flex:1">
+                            <input id="txAmount" type="number" placeholder="Amount" style="padding:8px;border-radius:6px;border:1px solid var(--border-color);width:140px">
+                            <button id="txAddBtn" class="btn primary" type="submit">Add</button>
+                            <button id="txCancelBtn" class="btn" type="button" style="display:none">Cancel</button>
+                        </form>
+                    </div>
+                    ${UIManager.createTable({ headers, rows })}
+                `;
+
+                const html = createNav() + UIManager.createCard({ title: 'All Transactions', icon: 'fas fa-list', content });
+                container.innerHTML = html;
+                document.getElementById('navUser').textContent = app.getCurrentUser().name;
+
+                // Wire up add/edit/delete behavior
+                const addForm = document.getElementById('addForm');
+                const txDate = document.getElementById('txDate');
+                const txType = document.getElementById('txType');
+                const txCategory = document.getElementById('txCategory');
+                const txDesc = document.getElementById('txDesc');
+                const txAmount = document.getElementById('txAmount');
+                const txAddBtn = document.getElementById('txAddBtn');
+                const txCancelBtn = document.getElementById('txCancelBtn');
+
+                let editIndex = -1;
+
+                function refreshTransactions() {
+                    renderPage(app, reportsManager, 'transactions');
+                    // Keep dashboard and chart state in sync if user returns to it
+                    try { reportsManager.loadCharts(); } catch (e) { }
+                    try { updateDashboardIfVisible(); } catch (e) { }
+                    try { computeAndUpdateStats(); } catch (e) { }
+                }
+
+                addForm.addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    const date = txDate.value || new Date().toISOString().slice(0,10);
+                    const type = txType.value;
+                    const category = txCategory.value.trim();
+                    const description = txDesc.value.trim();
+                    const amount = Number(txAmount.value) || 0;
+
+                    if (editIndex >= 0) {
+                        const txs = StorageManager.getTransactions(user.email);
+                        txs[editIndex] = { date, type, amount, description, category };
+                        StorageManager.saveTransactions(user.email, txs);
+                        editIndex = -1;
+                        txAddBtn.textContent = 'Add';
+                        txCancelBtn.style.display = 'none';
+                        showToast('Transaction updated', 'success');
+                    } else {
+                        StorageManager.addTransaction(user.email, { date, type, amount, description, category });
+                        showToast('Transaction added', 'success');
+                    }
+
+                    txDate.value = '';
+                    txCategory.value = '';
+                    txDesc.value = '';
+                    txAmount.value = '';
+                    refreshTransactions();
+                });
+
+                txCancelBtn.addEventListener('click', () => {
+                    editIndex = -1;
+                    txAddBtn.textContent = 'Add';
+                    txCancelBtn.style.display = 'none';
+                    txDate.value = '';
+                    txDesc.value = '';
+                    txAmount.value = '';
+                });
+
+                // attach row handlers
+                const editButtons = container.querySelectorAll('.edit-btn');
+                editButtons.forEach(btn => btn.addEventListener('click', (e) => {
+                    const idx = Number(e.currentTarget.getAttribute('data-idx'));
+                    const txs = StorageManager.getTransactions(user.email);
+                    const tx = txs[idx];
+                    editIndex = idx;
+                    txDate.value = tx.date.slice(0,10);
+                    txType.value = tx.type;
+                    txCategory.value = tx.category || '';
+                    txDesc.value = tx.description || tx.source || '';
+                    txAmount.value = tx.amount;
+                    txAddBtn.textContent = 'Save';
+                    txCancelBtn.style.display = 'inline-block';
+                }));
+
+                const delButtons = container.querySelectorAll('.del-btn');
+                delButtons.forEach(btn => btn.addEventListener('click', async (e) => {
+                    const idx = Number(e.currentTarget.getAttribute('data-idx'));
+                    const ok = await confirmModal('Delete this transaction?');
+                    if (!ok) return;
+                    const txs = StorageManager.getTransactions(user.email);
+                    txs.splice(idx, 1);
+                    StorageManager.saveTransactions(user.email, txs);
+                    showToast('Transaction deleted', 'warn');
+                    refreshTransactions();
+                }));
+            } else if (page === 'settings') {
+                const user = app.getCurrentUser();
+                const settingsHtml = createNav() + UIManager.createCard({ title: 'Settings', icon: 'fas fa-cog', content: `
+                        <form id="settingsForm" class="settings-form">
+                            <div class="settings-grid">
+                                <div style="flex:1">
+                                    <label for="settingName">Name</label>
+                                    <input id="settingName" value="${user.name || ''}">
+                                </div>
+                                <div style="width:160px">
+                                    <label for="settingCurrency">Currency</label>
+                                    <input id="settingCurrency" value="${user.currency || 'INR'}">
+                                </div>
+                            </div>
+                            <div style="margin-top:12px"><button class="btn primary" type="submit">Save</button></div>
+                        </form>
+                    `});
+                container.innerHTML = settingsHtml;
+                document.getElementById('navUser').textContent = app.getCurrentUser().name;
+
+                document.getElementById('settingsForm').addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    const name = document.getElementById('settingName').value;
+                    const currency = document.getElementById('settingCurrency').value;
+                    const u = app.getCurrentUser();
+                    const updated = { ...u, name, currency };
+                    StorageManager.saveUser(updated);
+                    app.currentUser = updated;
+                    renderPage(app, reportsManager, 'settings');
+                });
+            }
+
+            // attach nav handlers
+            const navBtns = document.querySelectorAll('.nav-btn');
+            navBtns.forEach(b => b.addEventListener('click', (e) => {
+                const page = e.currentTarget.getAttribute('data-page');
+                renderPage(app, reportsManager, page);
+            }));
+
+            const logout = document.getElementById('logoutBtn');
+            if (logout) logout.addEventListener('click', () => {
+                app.logout();
+                showLogin();
+            });
+        }
+
+        // Update dashboard stats and charts in-place if dashboard is visible
+        async function updateDashboardIfVisible() {
+            const reportsEl = document.querySelector('.reports-page');
+            if (!reportsEl) return;
+            try {
+                const html = await reportsManager.render();
+                const tmp = document.createElement('div');
+                tmp.innerHTML = html;
+                const newReports = tmp.firstElementChild;
+                if (newReports) {
+                    reportsEl.replaceWith(newReports);
+                    reportsManager.init();
+                    try { computeAndUpdateStats(); } catch (e) { }
+                }
+            } catch (err) {
+                console.error('Failed to update dashboard:', err);
+            }
+        }
+
+        // compute and update numeric stats (income/expenses/net) for current month
+        function computeAndUpdateStats() {
+            const reportsEl = document.querySelector('.reports-page');
+            if (!reportsEl) return;
+            const user = app.getCurrentUser();
+            if (!user) return;
+            const transactions = StorageManager.getTransactions(user.email) || [];
+            const now = new Date();
+            const currentMonth = now.getMonth();
+            const currentYear = now.getFullYear();
+            const monthly = transactions.filter(t => {
+                const d = new Date(t.date);
+                return d.getMonth() === currentMonth && d.getFullYear() === currentYear;
+            });
+            const totalIncome = monthly.filter(t=>t.type==='income').reduce((s,t)=>s+Number(t.amount),0);
+            const totalExpenses = monthly.filter(t=>t.type==='expense').reduce((s,t)=>s+Number(t.amount),0);
+            const net = totalIncome - totalExpenses;
+
+            const incomeEl = reportsEl.querySelector('.stat-value.income');
+            const expenseEl = reportsEl.querySelector('.stat-value.expense');
+            const netEl = reportsEl.querySelector('.stat-value.positive, .stat-value.negative');
+            if (incomeEl) incomeEl.textContent = UIManager.formatCurrency(totalIncome, user.currency);
+            if (expenseEl) expenseEl.textContent = UIManager.formatCurrency(totalExpenses, user.currency);
+            if (netEl) netEl.textContent = UIManager.formatCurrency(net, user.currency);
+            // update positive/negative class on net
+            if (netEl) {
+                netEl.classList.remove('positive','negative');
+                netEl.classList.add(net>=0 ? 'positive' : 'negative');
+            }
+
+            const suggestionsEl = reportsEl.querySelector('.suggestions ul');
+            if (suggestionsEl) {
+                suggestionsEl.innerHTML = getDashboardSuggestions(totalIncome, totalExpenses, net)
+                    .map(suggestion => `<li>${suggestion}</li>`)
+                    .join('');
+            }
+        }
+
+        function getDashboardSuggestions(totalIncome, totalExpenses, net) {
+            const suggestions = [];
+            if (net < 0) {
+                suggestions.push('Your expenses exceed income this month. Consider reducing discretionary spending.');
+            } else {
+                suggestions.push('Great job! You\'re saving money this month. Consider investing your surplus.');
+            }
+            if (totalExpenses > totalIncome * 0.8) {
+                suggestions.push('Your expenses are high relative to income. Try the 50/30/20 budgeting rule.');
+            }
+            if (suggestions.length === 0) {
+                suggestions.push('Keep tracking your expenses to maintain good financial habits!');
+            }
+            return suggestions;
+        }
+
+        // Toast helpers
+        function showToast(message, type='') {
+            let container = document.querySelector('.toast-container');
+            if (!container) {
+                container = document.createElement('div');
+                container.className = 'toast-container';
+                document.body.appendChild(container);
+            }
+            const t = document.createElement('div');
+            t.className = `toast ${type}`.trim();
+            t.textContent = message;
+            container.appendChild(t);
+            // show
+            requestAnimationFrame(()=> t.classList.add('show'));
+            setTimeout(()=>{ t.classList.remove('show'); setTimeout(()=> t.remove(),300); }, 3000);
+        }
+
+        // Confirm modal helper
+        function confirmModal(message) {
+            return new Promise(resolve => {
+                let modal = document.getElementById('confirmModal');
+                if (!modal) {
+                    modal = document.createElement('div'); modal.id = 'confirmModal'; modal.className = 'confirm-modal';
+                    modal.innerHTML = `<div class="confirm-card"><div class="confirm-msg"></div><div class="confirm-actions"><button class="btn" id="confirmNo">Cancel</button><button class="btn primary" id="confirmYes">OK</button></div></div>`;
+                    document.body.appendChild(modal);
+                }
+                const msg = modal.querySelector('.confirm-msg');
+                msg.textContent = message;
+                modal.style.display = 'flex';
+                const yes = modal.querySelector('#confirmYes');
+                const no = modal.querySelector('#confirmNo');
+                function cleanup(result){ modal.style.display='none'; yes.removeEventListener('click', onYes); no.removeEventListener('click', onNo); resolve(result); }
+                function onYes(){ cleanup(true); }
+                function onNo(){ cleanup(false); }
+                yes.addEventListener('click', onYes);
+                no.addEventListener('click', onNo);
+            });
+        }
+
+        function showLogin() {
+            document.getElementById('loginOverlay').setAttribute('aria-hidden','false');
+            document.getElementById('loginOverlay').style.display = 'flex';
+        }
+
+        function hideLogin() {
+            document.getElementById('loginOverlay').setAttribute('aria-hidden','true');
+            document.getElementById('loginOverlay').style.display = 'none';
+        }
+
+        // Initialize app and wire up login
+        const app = new App();
+        const reportsManager = new ReportsManager(app);
+        window.financeApp = app;
+        window.financeReportsManager = reportsManager;
+
+        const loginForm = document.getElementById('loginForm');
+        const guestBtn = document.getElementById('guestBtn');
+        const tabSignIn = document.getElementById('tabSignIn');
+        const tabRegister = document.getElementById('tabRegister');
+        const nameField = document.getElementById('nameField');
+        const authTitle = document.getElementById('authTitle');
+        const authSubtitle = document.getElementById('authSubtitle');
+
+        let authMode = 'signin';
+
+        function setAuthMode(mode) {
+            authMode = mode;
+            if (mode === 'register') {
+                tabRegister.classList.add('active'); tabSignIn.classList.remove('active');
+                nameField.style.display = 'block';
+                authTitle.textContent = 'Create an account';
+                authSubtitle.textContent = 'Register to save and sync your finance data locally';
+                loginForm.querySelector('#loginBtn').textContent = 'Create account';
+            } else {
+                tabSignIn.classList.add('active'); tabRegister.classList.remove('active');
+                nameField.style.display = 'none';
+                authTitle.textContent = 'Welcome Back';
+                authSubtitle.textContent = 'Sign in to access your dashboard';
+                loginForm.querySelector('#loginBtn').textContent = 'Sign in';
+            }
+        }
+
+        tabSignIn.addEventListener('click', () => setAuthMode('signin'));
+        tabRegister.addEventListener('click', () => setAuthMode('register'));
+
+        loginForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('email').value.trim();
+            const password = document.getElementById('password').value;
+            const name = document.getElementById('name').value;
+            if (!email) return;
+            if (authMode === 'register') {
+                // create user and login
+                let existing = StorageManager.getUser(email);
+                if (existing) {
+                    alert('User already exists. Please sign in.');
+                    setAuthMode('signin');
+                    return;
+                }
+                const newUser = { email, name: name || email.split('@')[0], currency: 'INR', password };
+                StorageManager.saveUser(newUser);
+                await app.login(email, password);
+            } else {
+                await app.login(email, password);
+            }
+            hideLogin();
+            await renderPage(app, reportsManager, 'dashboard');
+        });
+
+        guestBtn.addEventListener('click', async () => {
+            const guest = 'guest@example.com';
+            await app.login(guest, '');
+            hideLogin();
+            await renderPage(app, reportsManager, 'dashboard');
+        });
+
+        // Show login if not already authenticated
+        if (!app.getCurrentUser()) {
+            showLogin();
+        } else {
+            renderPage(app, reportsManager, 'dashboard');
+        }
+    </script>
+</body>
+</html>
